@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Posta, mesa de operaciones de pedidos y despachos.">
+  <title>Posta · Mesa de operaciones</title>
+  <link rel="icon" href="/posta.png" type="image/png">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/calendar.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="#pedidos" aria-label="Posta, pedidos"><img src="/posta.png" width="40" height="40" alt=""><span>posta<span class="brand-period">.</span></span></a>
+      <nav class="navigation" aria-label="Operaciones">
+        <a href="#pedidos" aria-current="page">Pedidos</a>
+        <a href="#despachos">Despachos</a>
+        <a href="#auditoria">Auditoría</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="toast-stack" id="page-toasts"></div>
+
+  <main class="workspace">
+    <section id="pedidos">
+      <header class="page-header">
+        <h1>Pedidos</h1>
+        <button class="button primary" id="new-order" type="button" disabled><span aria-hidden="true">+</span> Nuevo pedido</button>
+      </header>
+
+      <section aria-label="Registro de pedidos">
+        <div class="sheet filter-box" id="order-filters">
+          <div class="toolbar order-toolbar">
+            <label class="search-box"><span class="sr-only">Buscar pedidos</span><i aria-hidden="true"></i><input type="search" id="search-orders" data-filter placeholder="Buscar cliente o número"></label>
+            <button class="button secondary compact" type="button" data-list-panel aria-expanded="false" aria-controls="order-filter-panel">Filtros <span class="count-chip" data-active-filters hidden></span></button>
+            <button class="button secondary compact" type="button" data-list-panel aria-expanded="false" aria-controls="order-sort-panel">Ordenar</button>
+            <button class="button secondary compact" id="refresh" type="button">Actualizar</button>
+            <button class="button secondary compact filter-clear" type="button" data-clear-filters hidden>Limpiar filtros</button>
+            <span id="order-count" class="result-count" role="status">Cargando pedidos…</span>
+          </div>
+          <div class="list-panel" id="order-filter-panel" hidden>
+            <div class="filter-fields" role="group" aria-label="Filtros de pedidos">
+              <label>Estado del pedido<select id="filter-orders" data-filter><option value="">Todos los estados</option><option value="registrado">Registrados</option><option value="en_preparacion">En preparación</option><option value="listo">Listos</option><option value="cancelado">Cancelados</option></select></label>
+              <label>Estado del envío<select id="order-shipment-filter" data-filter><option value="">Todos los envíos</option><option value="none">Sin envío</option><option value="preparado">Preparado</option><option value="despachado">Despachado</option><option value="entregado">Entregado</option></select></label>
+              <div class="date-field"><label for="orders-from">Fecha de pedido desde</label><input id="orders-from" type="date" data-calendar data-filter data-from></div>
+              <div class="date-field"><label for="orders-to">Fecha de pedido hasta</label><input id="orders-to" type="date" data-calendar data-filter data-to></div>
+              <p class="filter-hint" data-range-error role="status" hidden></p>
+            </div>
+          </div>
+          <div class="list-panel" id="order-sort-panel" hidden>
+            <div class="filter-fields sort-fields" role="group" aria-label="Orden de pedidos">
+              <label>Ordenar por<select data-sort-field><option value="fecha">Fecha del pedido</option><option value="id">Número de pedido</option><option value="cliente">Cliente</option><option value="total">Total</option></select></label>
+              <label>Dirección<select data-sort-direction><option value="asc">Ascendente</option><option value="desc" selected>Descendente</option></select></label>
+            </div>
+          </div>
+        </div>
+        <div id="order-list" class="order-deck"></div>
+        <footer class="pager" id="pager" hidden>
+          <button class="button secondary compact" id="previous-page" type="button">Anterior</button>
+          <span id="page-count"></span>
+          <button class="button secondary compact" id="next-page" type="button">Siguiente</button>
+        </footer>
+      </section>
+    </section>
+
+    <section id="despachos" hidden>
+      <header class="page-header"><div><h1>Cola de despachos</h1><p class="muted">Envíos preparados pendientes de salida</p></div></header>
+      <section aria-label="Envíos preparados">
+        <div class="sheet filter-box" id="dispatch-filters">
+          <div class="toolbar dispatch-toolbar">
+            <label class="search-box"><span class="sr-only">Buscar envíos</span><i aria-hidden="true"></i><input type="search" id="search-dispatch" data-filter placeholder="Buscar envío, pedido, cliente o transportista"></label>
+            <button class="button secondary compact" type="button" data-list-panel aria-expanded="false" aria-controls="dispatch-filter-panel">Filtros <span class="count-chip" data-active-filters hidden></span></button>
+            <button class="button secondary compact" type="button" data-list-panel aria-expanded="false" aria-controls="dispatch-sort-panel">Ordenar</button>
+            <button class="button secondary compact filter-clear" type="button" data-clear-filters hidden>Limpiar filtros</button>
+            <span class="result-count" id="dispatch-count" role="status">Cargando envíos…</span>
+          </div>
+          <div class="list-panel" id="dispatch-filter-panel" hidden>
+            <div class="filter-fields" role="group" aria-label="Filtros de despachos">
+              <label>Plazo de entrega<select id="filter-dispatch" data-filter><option value="">Todos los plazos</option><option value="today">Entrega hoy</option><option value="upcoming">Próximas entregas</option><option value="overdue">Vencidos</option></select></label>
+              <label>Transportista<select id="dispatch-carrier-filter" data-filter><option value="">Todos los transportistas</option></select></label>
+              <div class="date-field"><label for="dispatch-from">Entrega estimada desde</label><input id="dispatch-from" type="date" data-calendar data-filter data-from></div>
+              <div class="date-field"><label for="dispatch-to">Entrega estimada hasta</label><input id="dispatch-to" type="date" data-calendar data-filter data-to></div>
+              <p class="filter-hint" data-range-error role="status" hidden></p>
+            </div>
+          </div>
+          <div class="list-panel" id="dispatch-sort-panel" hidden>
+            <div class="filter-fields sort-fields" role="group" aria-label="Orden de despachos">
+              <label>Ordenar por<select data-sort-field><option value="prioridad">Prioridad de plazo</option><option value="fechaEstimada">Entrega estimada</option><option value="id">Número de envío</option><option value="idPedido">Número de pedido</option><option value="cliente">Cliente</option><option value="transportista">Transportista</option></select></label>
+              <label>Dirección<select data-sort-direction><option value="asc" selected>Ascendente</option><option value="desc">Descendente</option></select></label>
+            </div>
+          </div>
+        </div>
+        <div id="dispatch-list" class="dispatch-deck"></div>
+      </section>
+    </section>
+
+    <section id="auditoria" hidden>
+      <header class="page-header"><div><h1>Historial de cambios</h1><p class="muted">Últimos 50 eventos registrados · hora UTC</p></div><a href="#despachos" class="button secondary">Ver cola</a></header>
+      <section class="sheet" aria-label="Auditoría de envíos">
+        <div class="filter-box" id="audit-filters">
+          <div class="toolbar audit-toolbar">
+            <label class="search-box"><span class="sr-only">Buscar cambios</span><i aria-hidden="true"></i><input type="search" id="search-audit" data-filter placeholder="Buscar pedido, envío o estado"></label>
+            <button class="button secondary compact" type="button" data-list-panel aria-expanded="false" aria-controls="audit-filter-panel">Filtros <span class="count-chip" data-active-filters hidden></span></button>
+            <button class="button secondary compact" type="button" data-list-panel aria-expanded="false" aria-controls="audit-sort-panel">Ordenar</button>
+            <button class="button secondary compact filter-clear" type="button" data-clear-filters hidden>Limpiar filtros</button>
+            <span class="result-count" id="audit-count" role="status"></span>
+          </div>
+          <div class="list-panel" id="audit-filter-panel" hidden>
+            <div class="filter-fields" role="group" aria-label="Filtros de auditoría">
+              <label>Estado registrado<select id="filter-audit" data-filter><option value="">Todos los estados</option><option value="preparado">Preparado</option><option value="despachado">Despachado</option><option value="entregado">Entregado</option></select></label>
+              <div class="date-field"><label for="audit-from">Evento desde (UTC)</label><input id="audit-from" type="date" data-calendar data-filter data-from></div>
+              <div class="date-field"><label for="audit-to">Evento hasta (UTC)</label><input id="audit-to" type="date" data-calendar data-filter data-to></div>
+              <p class="filter-hint">Se muestra el historial completo de los envíos que coinciden.</p>
+              <p class="filter-hint" data-range-error role="status" hidden></p>
+            </div>
+          </div>
+          <div class="list-panel" id="audit-sort-panel" hidden>
+            <div class="filter-fields sort-fields" role="group" aria-label="Orden de auditoría">
+              <label>Ordenar por<select data-sort-field><option value="fecha">Fecha del último evento</option><option value="idEnvio">Número de envío</option><option value="idPedido">Número de pedido</option><option value="cantidad">Cantidad de eventos</option></select></label>
+              <label>Dirección<select data-sort-direction><option value="asc">Ascendente</option><option value="desc" selected>Descendente</option></select></label>
+              <p class="filter-hint">Los estados de cada envío mantienen su secuencia.</p>
+            </div>
+          </div>
+        </div>
+        <ul class="audit-deck" id="audit-list"></ul>
+      </section>
+    </section>
+  </main>
+
+  <dialog class="modal" id="order-modal" aria-labelledby="order-heading">
+    <div class="toast-stack"></div>
+    <header class="modal-head"><h2 id="order-heading">Nuevo pedido</h2><button type="button" class="icon-button close" data-close aria-label="Cerrar">×</button></header>
+    <form id="order-form">
+      <div class="modal-body">
+        <fieldset class="form-pair">
+          <label>Cliente<select id="customer" required autofocus></select></label>
+          <div class="date-field"><label for="order-date">Fecha del pedido</label><input type="date" id="order-date" data-calendar required></div>
+        </fieldset>
+        <fieldset class="lines-field">
+          <legend>Productos</legend>
+          <div id="order-rows"></div>
+          <button type="button" class="button secondary compact" id="add-row">+ Agregar línea</button>
+        </fieldset>
+      </div>
+      <footer class="modal-foot">
+        <div class="estimate"><span>Total estimado</span><output id="estimate">S/ 0.00</output></div>
+        <button type="submit" class="button primary">Registrar pedido</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal modal-narrow" id="dispatch-modal" aria-labelledby="dispatch-heading">
+    <div class="toast-stack"></div>
+    <header class="modal-head"><h2 id="dispatch-heading">Confirmar despacho</h2><button type="button" class="icon-button close" data-close aria-label="Cerrar">×</button></header>
+    <form id="dispatch-form">
+      <div class="modal-body">
+        <div class="slip"><span id="dispatch-id" class="mono"></span><strong id="dispatch-client"></strong><span id="dispatch-carrier"></span></div>
+        <div class="field date-field"><label for="dispatch-date">Fecha del despacho</label><input type="date" id="dispatch-date" data-calendar required autofocus aria-describedby="date-window"></div>
+        <p class="muted date-window" id="date-window"></p>
+      </div>
+      <footer class="modal-foot end"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button primary" type="submit">Confirmar despacho</button></footer>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="detail-modal" aria-labelledby="detail-heading">
+    <div class="toast-stack"></div>
+    <header class="modal-head"><h2 id="detail-heading">Detalle del pedido</h2><button type="button" class="icon-button close" data-close aria-label="Cerrar">×</button></header>
+    <div class="modal-body">
+      <p id="detail-loading" class="muted" role="status">Cargando pedido…</p>
+      <div id="detail-content" hidden>
+        <div class="detail-summary"><div><strong id="detail-customer"></strong><p class="muted" id="detail-date"></p></div><span class="badge" id="detail-state"></span></div>
+        <ul class="line-items" id="detail-lines"></ul>
+        <div class="detail-total"><span>Total del pedido</span><strong id="detail-total"></strong></div>
+        <p class="slip" id="detail-shipment" hidden></p>
+        <form class="prepare-form" id="prepare-form" hidden>
+          <h3>Preparar envío</h3>
+          <div class="form-pair">
+            <label>Transportista<select id="prepare-carrier" required></select></label>
+            <div class="date-field"><label for="prepare-date">Entrega estimada</label><input type="date" id="prepare-date" data-calendar required></div>
+          </div>
+          <button class="button primary" type="submit">Guardar envío preparado</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <template id="toast-template">
+    <div class="toast">
+      <p class="toast-message"></p>
+      <button class="toast-dismiss" type="button" aria-label="Cerrar notificación">×</button>
+    </div>
+  </template>
+  <template id="order-row">
+    <div class="order-line">
+      <label>Producto<select name="product" required></select></label>
+      <label>Cantidad<input type="number" name="quantity" min="1" max="2147483647" step="1" value="1" required></label>
+      <label>Precio (S/)<input type="number" name="price" min="0" max="9999999999.99" step="0.01" required></label>
+      <button class="icon-button remove" type="button" aria-label="Quitar línea" title="Quitar línea">×</button>
+    </div>
+  </template>
+  <template id="order-template">
+    <li class="order-slip"><button class="order-card" type="button">
+      <span class="order-ref"><span class="mono" data-number></span><span class="badge" data-status></span></span>
+      <span class="order-name"><strong class="order-client" data-client></strong><time class="order-date" data-order-date hidden></time></span>
+      <span class="order-footer">
+        <span class="order-shipment" data-shipment></span>
+        <span class="order-total"><span class="field-caption">Total</span><strong data-total></strong></span>
+        <i class="chevron" aria-hidden="true"></i>
+      </span>
+    </button></li>
+  </template>
+  <template id="dispatch-template">
+    <li class="shipment-slip">
+      <div class="shipment-ref"><strong class="mono" data-number></strong><span class="badge" data-deadline hidden></span><span class="muted" data-order></span></div>
+      <dl class="shipment-fields">
+        <div><dt>Cliente</dt><dd><strong data-client></strong></dd></div>
+        <div><dt>Transportista</dt><dd data-carrier></dd></div>
+      </dl>
+      <footer class="shipment-footer">
+        <div><span class="field-caption">Entrega estimada</span><time data-date></time></div>
+        <button type="button" class="button secondary compact" data-dispatch>Despachar</button>
+      </footer>
+    </li>
+  </template>
+  <template id="work-group-template">
+    <section class="work-group">
+      <header class="group-head"><h2></h2><span class="count-chip"></span></header>
+      <ul class="slip-grid"></ul>
+    </section>
+  </template>
+  <template id="audit-template">
+    <li class="audit-track">
+      <header class="audit-head">
+        <div><h2 data-number></h2><p class="mono" data-shipment hidden></p></div>
+        <span class="muted" data-count></span>
+      </header>
+      <ol class="audit-events"></ol>
+    </li>
+  </template>
+  <template id="audit-event-template">
+    <li class="audit-event">
+      <span class="badge" data-state></span>
+      <time data-date></time>
+      <span class="audit-date-missing" hidden>Fecha y hora no registradas</span>
+    </li>
+  </template>
+  <template id="calendar-template">
+    <div class="calendar" popover="auto" role="group">
+      <header class="calendar-head">
+        <button type="button" class="icon-button calendar-prev" aria-label="Mes anterior"><i aria-hidden="true"></i></button>
+        <strong class="calendar-month" aria-live="polite"></strong>
+        <button type="button" class="icon-button calendar-next" aria-label="Mes siguiente"><i aria-hidden="true"></i></button>
+      </header>
+      <div class="calendar-week" aria-hidden="true"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span></div>
+      <div class="calendar-days" role="group" aria-label="Días del mes"></div>
+      <footer class="calendar-foot"><button type="button" class="plain-link calendar-today">Hoy</button></footer>
+    </div>
+  </template>
+</body>
+</html>
