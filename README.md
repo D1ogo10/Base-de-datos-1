@@ -48,33 +48,3 @@ También puedes usar un `appsettings.Local.json` en la raíz con la clave `Conne
 | `dbo.usp_ConsultarDetallePedido` | Devuelve la cabecera, las líneas y los datos del envío de un pedido. |
 | `dbo.usp_PrepararEnvioWeb` | Marca el pedido como listo, crea el envío preparado y registra su fecha y hora UTC en auditoría en una sola transacción. |
 | `dbo.usp_ConfirmarDespacho` | Confirma el despacho y devuelve la fecha aplicada. El trigger registra el cambio de estado. |
-
-## Flujo de sustentación
-
-1. En **Pedidos**, elige un cliente y agrega dos líneas. Prueba 2 unidades a S/ 25.00 y 1 unidad a S/ 40.00. El formulario muestra el ID devuelto por `dbo.usp_RegistrarPedido` y el total de S/ 90.00 devuelto por `dbo.usp_ConsultarTotalPedido`.
-2. En el registro de **Pedidos**, abre el detalle del pedido nuevo. Para preparar el envío, asigna un transportista y una fecha estimada cuando el pedido esté listo físicamente.
-3. En **Despachos**, localiza el envío preparado. El formulario indica el intervalo de fechas válido y propone una fecha dentro de ese rango. Confirma el despacho mediante `dbo.usp_ConfirmarDespacho`.
-4. En **Auditoría**, busca el número de envío y comprueba el cambio de `preparado` a `despachado` con su fecha UTC. El trigger `dbo.trg_ENVIO_AuditarEstado` registra el evento y el usuario SQL en la misma transacción del despacho. El usuario SQL se consulta directamente en la base. El envío confirmado sale de la cola.
-
-Para demostrar el rollback con los datos ficticios, consulta primero los conteos de `dbo.PEDIDO` y `dbo.DETALLE_PEDIDO` en SSMS. Envía una solicitud con una línea válida y otra con un producto inexistente, como en este ejemplo para una copia recién preparada.
-
-```powershell
-$body = @'
-{
-  "idCliente": 1,
-  "fechaPedido": "2026-11-20",
-  "lineas": [
-    { "idProducto": 1, "cantidad": 2, "precioUnitario": 25.00 },
-    { "idProducto": 2147483647, "cantidad": 1, "precioUnitario": 40.00 }
-  ]
-}
-'@
-try {
-    Invoke-RestMethod http://127.0.0.1:5080/api/pedidos -Method Post -ContentType 'application/json' -Body $body
-}
-catch {
-    $_.ErrorDetails.Message
-}
-```
-
-El procedimiento devuelve un error de clave foránea y la API responde HTTP 409. Consulta de nuevo los conteos durante la prueba sin otras escrituras. Ambos deben coincidir con sus valores anteriores.
